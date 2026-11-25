@@ -42,7 +42,7 @@
        each row's decision.
 */
 (function () {
-  const VERDICT_LABELS = { reject: "Reject", borderline: "Borderline", continue: "Continue", "": "— not answered —" };
+  const VERDICT_LABELS = { reject: "Reject", borderline: "Borderline", continue: "Continue", "": "Continue (default \u2014 dropdown not changed)" };
 
   // Marks (optional): window.MARKS comes from ../assets/data/marks.js. A
   // field's mark is looked up by its marksId, qid, prefix or qidPrefix.

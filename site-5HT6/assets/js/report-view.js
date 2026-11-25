@@ -42,7 +42,7 @@
        each row's decision.
 */
 (function () {
-  const VERDICT_LABELS = { reject: "Reject", borderline: "Borderline", continue: "Continue", "": "— not answered —" };
+  const VERDICT_LABELS = { reject: "Reject", borderline: "Borderline", continue: "Continue", "": "Continue (default \u2014 dropdown not changed)" };
 
   // Marks (optional): window.MARKS comes from ../assets/data/marks.js. A
   // field's mark is looked up by its marksId, qid, prefix or qidPrefix.
@@ -200,36 +200,46 @@
       const q = el("div", "report-question");
       q.appendChild(el("div", "report-label", pid));
 
-      function buildTable(rows, cols, getCells) {
+      function buildTable(rows, descCols) {
         if (!rows || !rows.length) return null;
+        const cols = descCols.filter(function (c) {
+          return rows.some(function (r) { return r[c.key] !== undefined && r[c.key] !== null && String(r[c.key]) !== ""; });
+        });
+        const hasRef = rows.some(function (r) { return r.assignment; });
         const table = document.createElement("table");
         table.className = "report-input-table";
         table.style.marginBottom = "8px";
         const thead = document.createElement("tr");
-        cols.forEach(function (c) { thead.appendChild(el("th", null, c)); });
+        cols.forEach(function (c) { thead.appendChild(el("th", null, c.label)); });
+        thead.appendChild(el("th", null, "Student assignment"));
+        if (hasRef) thead.appendChild(el("th", null, "Reference (correct)"));
         table.appendChild(thead);
         rows.forEach(function (row) {
           const tr = document.createElement("tr");
-          getCells(row).forEach(function (v) { tr.appendChild(el("td", null, v)); });
+          cols.forEach(function (c) { tr.appendChild(el("td", null, row[c.key] == null ? "" : row[c.key])); });
           const ans = (store.answers && store.answers[row.qid]) || "";
           const ansTd = el("td", null, ans);
           if (!ans) ansTd.classList.add("report-answer-empty");
           tr.appendChild(ansTd);
+          if (hasRef) {
+            const refTd = el("td", "spectra-ref", "");
+            refTd.innerHTML = row.assignment || "";
+            tr.appendChild(refTd);
+          }
           table.appendChild(tr);
         });
         return table;
       }
 
-      const nmrTable = buildTable(
-        panelData.nmr, ["δ (ppm)", "Mult.", "J (Hz)", "nH", "Assignment"],
-        function (r) { return [r.delta, r.mult, r.J, r.nH]; }
-      );
+      const nmrTable = buildTable(panelData.nmr, [
+        { key: "delta", label: "\u03b4 (ppm)" }, { key: "mult", label: "Mult." },
+        { key: "J", label: "J (Hz)" }, { key: "integ", label: "Integ." }, { key: "nH", label: "nH" }
+      ]);
       if (nmrTable) q.appendChild(nmrTable);
 
-      const msTable = buildTable(
-        panelData.ms, ["m/z", "Rel. Int.", "Fragment identity"],
-        function (r) { return [r.mz, r.relInt]; }
-      );
+      const msTable = buildTable(panelData.ms, [
+        { key: "mz", label: "m/z" }, { key: "relInt", label: "Rel. Int." }
+      ]);
       if (msTable) q.appendChild(msTable);
 
       container.appendChild(q);
@@ -298,6 +308,12 @@
       '<input type="file" id="report-file-input" accept="application/json"></label>' +
       '<span id="report-source-note"></span>' +
       '<button id="report-clear-btn" type="button" class="report-clear-btn">Clear my saved answers for this workshop</button>';
+    if ((cfg.fields || []).some(function (f) { return f.type === "spectra-panels"; })) {
+      const kl = document.createElement("label");
+      kl.className = "report-file-label";
+      kl.innerHTML = 'Load answer key (markers only): <input type="file" id="report-key-input" accept="application/json">';
+      controls.insertBefore(kl, document.getElementById("report-clear-btn"));
+    }
     document.getElementById("report-print-btn").addEventListener("click", function () { window.print(); });
 
     // Deletes THIS browser's saved answers for the logged-in student and
@@ -324,10 +340,12 @@
       renderReport({ studentId: sid, answers: {} }, cfg);
     });
 
+    let shownStore = null;
     const studentId = StudentId.get();
     const store = studentId
       ? AnswerCapture.loadStore(studentId, cfg.workshopId)
       : { studentId: null, workshop: cfg.workshopId, savedAt: null, answers: {} };
+    shownStore = store;
     document.getElementById("report-source-note").textContent = studentId
       ? "Showing your saved progress from this browser."
       : "Set your name/ID above, or load a file below.";
@@ -341,9 +359,38 @@
         try {
           const loaded = JSON.parse(ev.target.result);
           document.getElementById("report-source-note").textContent = "Showing answers loaded from file: " + file.name;
+          shownStore = loaded;
           renderReport(loaded, cfg);
         } catch (err) {
           alert("Could not read that file — is it a valid exported answers .json?");
+        }
+      };
+      reader.readAsText(file);
+    });
+
+    // Markers only: load a qid -> correct-assignment map (kept off the public
+    // site). Merges the answers into SPECTRA_REFERENCE and re-renders so the
+    // "Reference (correct)" column appears next to each student assignment.
+    const keyInput = document.getElementById("report-key-input");
+    if (keyInput) keyInput.addEventListener("change", function (e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function (ev) {
+        try {
+          const key = JSON.parse(ev.target.result);
+          const ref = window.SPECTRA_REFERENCE || {};
+          Object.keys(ref).forEach(function (pid) {
+            ["nmr", "ms"].forEach(function (sect) {
+              (ref[pid][sect] || []).forEach(function (row) {
+                if (Object.prototype.hasOwnProperty.call(key, row.qid)) row.assignment = key[row.qid];
+              });
+            });
+          });
+          document.getElementById("report-source-note").textContent = "Answer key loaded: " + file.name + " — reference answers now shown.";
+          renderReport(shownStore || store, cfg);
+        } catch (err) {
+          alert("Could not read that file — is it a valid answer-key .json?");
         }
       };
       reader.readAsText(file);
