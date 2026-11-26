@@ -4,7 +4,7 @@
 window.REPORT_FIELDS = [
   { section: "Task 1 — In Vitro ADME Screen" },
   {
-    prefix: "d2t1", label: "2.1.a  ADME screening decisions (64 compounds)", type: "verdict-table",
+    prefix: "d2t1", label: "2.1.a  ADME screening decisions (76 compounds)", type: "verdict-table",
     dataGlobal: "TASK1_DATA", idKey: "ID", nameKeys: ["ID", "Series"]
   },
   { qid: "d2t1-assay-rationale", label: "2.1.b  Why might the ADME assays used here matter in the context of this drug target?", type: "text" },
@@ -16,7 +16,7 @@ window.REPORT_FIELDS = [
   { qid: "d2t2-graph", label: "2.2.a  Time vs [drug] graphs (linear and log axes)", type: "image" },
   {
     type: "input-table", label: "2.2.b  Calculated PK parameters", qidPrefix: "d2t2-pk", rowLabel: "Compound",
-    rows: ["A02", "B18", "C05", "D02", "D04", "D18", "D19", "D20", "D21", "D22"],
+    rows: ["A24", "B18", "C05", "D02", "D04", "D18", "D19", "D20", "D21", "D22"],
     columns: [
       { key: "c0", label: "C0 (ng/mL)" }, { key: "vd", label: "Vd (L/kg)" },
       { key: "ke", label: "Ke (/h)" }, { key: "thalf", label: "T½ (h)" },
@@ -28,7 +28,7 @@ window.REPORT_FIELDS = [
 
   { section: "Task 3 — Pharmacokinetic Screen" },
   {
-    prefix: "d2t3", label: "2.3.a  PK screening decisions (64 compounds)", type: "verdict-table",
+    prefix: "d2t3", label: "2.3.a  PK screening decisions (76 compounds)", type: "verdict-table",
     dataGlobal: "TASK3_DATA", idKey: "ID", nameKeys: ["ID", "Series"]
   },
   { qid: "d2t3-assay-rationale", label: "2.3.b  Why might the screening parameters used here matter in the context of this drug target?", type: "text" },
